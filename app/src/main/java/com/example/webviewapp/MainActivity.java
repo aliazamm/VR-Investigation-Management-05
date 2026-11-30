@@ -116,6 +116,41 @@ public class MainActivity extends Activity {
     } catch (e: Exception) {
         Toast.makeText(this, "Download Failed", Toast.LENGTH_LONG).show()
     }
+
+ webView.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+
+    try {
+        val request = DownloadManager.Request(Uri.parse(url))
+
+        val fileName = URLUtil.guessFileName(
+            url,
+            contentDisposition,
+            mimeType
+        )
+
+        request.setTitle(fileName)
+        request.setDescription("Downloading file...")
+        request.setNotificationVisibility(
+            DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+        )
+
+        request.setDestinationInExternalPublicDir(
+            Environment.DIRECTORY_DOWNLOADS,
+            fileName
+        )
+
+        request.setAllowedOverMetered(true)
+        request.setAllowedOverRoaming(true)
+
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        manager.enqueue(request)
+
+        Toast.makeText(this, "Download Started", Toast.LENGTH_SHORT).show()
+
+    } catch (e: Exception) {
+        Toast.makeText(this, "Download Failed", Toast.LENGTH_LONG).show()
+    }
+}           
 }
         });
 
@@ -141,25 +176,6 @@ public class MainActivity extends Activity {
                     return false;
                 }
                 return true;
-            }
-        });
-
-        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
-            try {
-                DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-                request.setMimeType(mimeType);
-                String cookiesHeader = CookieManager.getInstance().getCookie(url);
-                if (cookiesHeader != null) request.addRequestHeader("cookie", cookiesHeader);
-                request.addRequestHeader("User-Agent", userAgent);
-                request.setTitle(URLUtil.guessFileName(url, contentDisposition, mimeType));
-                request.setDescription("ফাইল ডাউনলোড হচ্ছে");
-                request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,
-                        URLUtil.guessFileName(url, contentDisposition, mimeType));
-                ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(request);
-                Toast.makeText(this, "ডাউনলোড শুরু হয়েছে", Toast.LENGTH_SHORT).show();
-            } catch (Exception e) {
-                Toast.makeText(this, "ডাউনলোড করা যায়নি", Toast.LENGTH_SHORT).show();
             }
         });
 
