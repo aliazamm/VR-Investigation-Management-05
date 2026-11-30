@@ -25,7 +25,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
 
     private static final String START_URL =
-            "https://script.google.com/macros/s/AKfycbw74L9p6BSivgxWYpKX1wRNSemAbsIX7reU1MbSbVrDvJXhy5kbI4jkxMjEmOAdaCbCaA/exec";
+            "https://script.google.com/macros/s/AKfycbx10qxP0XUh3Yke0J2pU2mmDeHxSpeC4UbhluBQv6OJeOeeDXTZDrGEjOkrD_QzdhDq/exec";
 
     private WebView webView;
     private ProgressBar progressBar;
