@@ -4,23 +4,31 @@ package com.eventcalender.webviewapp;
 import android.app.Activity;
 import android.app.DownloadManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.URLUtil;
+import android.util.Base64;
 import android.widget.ProgressBar;
 import android.widget.FrameLayout;
 import android.view.View;
 import android.view.Gravity;
 import android.widget.Toast;
+
+import androidx.core.content.FileProvider;
+
+import java.io.File;
+import java.io.FileOutputStream;
 
 public class MainActivity extends Activity {
 
@@ -80,6 +88,12 @@ public class MainActivity extends Activity {
         cookies.setAcceptCookie(true);
         cookies.setAcceptThirdPartyCookies(webView, true);
 
+        // JavaScript থেকে Android PDF Share করার ব্যবস্থা
+        webView.addJavascriptInterface(
+                new AndroidShareBridge(),
+                "AndroidShare"
+        );
+
         // WebView Download Permission
         webView.setDownloadListener(new DownloadListener() {
 
@@ -118,7 +132,6 @@ public class MainActivity extends Activity {
                     request.setAllowedOverMetered(true);
                     request.setAllowedOverRoaming(true);
 
-                    // Google Apps Script cookies
                     String cookie = CookieManager.getInstance()
                             .getCookie(url);
 
@@ -210,6 +223,116 @@ public class MainActivity extends Activity {
             webView.loadUrl(START_URL);
         } else {
             webView.restoreState(savedInstanceState);
+        }
+    }
+
+    // JavaScript থেকে PDF গ্রহণ করে Android Share Intent চালু করবে
+    private class AndroidShareBridge {
+
+        @JavascriptInterface
+        public void sharePdf(String base64Data, String fileName) {
+
+            runOnUiThread(() -> {
+
+                try {
+
+                    if (base64Data == null || base64Data.trim().isEmpty()) {
+                        Toast.makeText(
+                                MainActivity.this,
+                                "PDF ফাইল পাওয়া যায়নি।",
+                                Toast.LENGTH_SHORT
+                        ).show();
+                        return;
+                    }
+
+                    // Data URL থাকলে Base64 অংশ আলাদা করা
+                    String cleanBase64 = base64Data;
+
+                    if (cleanBase64.contains(",")) {
+                        cleanBase64 = cleanBase64.substring(
+                                cleanBase64.indexOf(",") + 1
+                        );
+                    }
+
+                    byte[] pdfBytes = Base64.decode(
+                            cleanBase64,
+                            Base64.DEFAULT
+                    );
+
+                    // নিরাপদ ফাইলের নাম
+                    String safeName = (fileName == null || fileName.trim().isEmpty())
+                            ? "Event_Report.pdf"
+                            : fileName.replaceAll("[^a-zA-Z0-9._-]", "_");
+
+                    if (!safeName.toLowerCase().endsWith(".pdf")) {
+                        safeName += ".pdf";
+                    }
+
+                    // Cache-এর share ফোল্ডারে PDF সংরক্ষণ
+                    File shareDir = new File(
+                            getCacheDir(),
+                            "shared_pdfs"
+                    );
+
+                    if (!shareDir.exists()) {
+                        shareDir.mkdirs();
+                    }
+
+                    File pdfFile = new File(shareDir, safeName);
+
+                    try (FileOutputStream outputStream =
+                                 new FileOutputStream(pdfFile)) {
+
+                        outputStream.write(pdfBytes);
+                        outputStream.flush();
+                    }
+
+                    // FileProvider URI তৈরি
+                    Uri pdfUri = FileProvider.getUriForFile(
+                            MainActivity.this,
+                            getPackageName() + ".fileprovider",
+                            pdfFile
+                    );
+
+                    // Android Share Intent
+                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
+
+                    shareIntent.setType("application/pdf");
+                    shareIntent.putExtra(Intent.EXTRA_STREAM, pdfUri);
+                    shareIntent.putExtra(
+                            Intent.EXTRA_SUBJECT,
+                            "Event Calendar Report"
+                    );
+
+                    shareIntent.setClipData(
+                            ClipData.newUri(
+                                    getContentResolver(),
+                                    "PDF Report",
+                                    pdfUri
+                            )
+                    );
+
+                    shareIntent.addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    );
+
+                    startActivity(
+                            Intent.createChooser(
+                                    shareIntent,
+                                    "PDF শেয়ার করুন"
+                            )
+                    );
+
+                } catch (Exception e) {
+
+                    Toast.makeText(
+                            MainActivity.this,
+                            "PDF শেয়ার করা যাচ্ছে না: " + e.getMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+
+                }
+            });
         }
     }
 
