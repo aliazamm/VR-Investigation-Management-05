@@ -1,5 +1,5 @@
 
-package com.example.webviewapp;
+package com.eventcalender.webviewapp;
 
 import android.app.Activity;
 import android.app.DownloadManager;
