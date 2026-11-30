@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.example.webviewapp'
+    namespace 'com.eventcalender.webviewapp'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.example.webviewapp'
+        applicationId 'com.eventcalender.webviewapp'
         minSdk 23
         targetSdk 35
         versionCode 1
